@@ -1,6 +1,7 @@
 import pygame
 
-from car import Car
+from constants import Inputs
+from entities.car import Car
 
 pygame.init()
 screen = pygame.display.set_mode((1280, 720))
@@ -15,12 +16,28 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+    ### UPDATE
+
+    inputs = Inputs.NONE
+
+    # Using keyboard inputs
     keys = pygame.key.get_pressed()
+
+    if keys[pygame.K_w]:
+        inputs |= Inputs.FORWARD
+    if keys[pygame.K_s]:
+        inputs |= Inputs.BACKWARD
+    if keys[pygame.K_a]:
+        inputs |= Inputs.LEFT
+    if keys[pygame.K_d]:
+        inputs |= Inputs.RIGHT
 
     dt = clock.tick(60) / 1000
 
     for car in cars:
-        car.update(dt, keys)
+        car.update(dt, inputs)
+
+    ### DRAW
 
     screen.fill("white")
 

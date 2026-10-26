@@ -1,6 +1,7 @@
 import pygame
 
-from rect import Rect
+from constants import Inputs
+from entities.rect import Rect
 
 
 class Car:
@@ -12,16 +13,16 @@ class Car:
 
         self.rect = Rect(20, 35, "red")
 
-    def update(self, dt, keys):
+    def update(self, dt, inputs):
         acc = 0
 
-        if keys[pygame.K_w]:
+        if Inputs.FORWARD in inputs:
             acc = 400
-        if keys[pygame.K_s]:
+        if Inputs.BACKWARD in inputs:
             acc = -200
-        if keys[pygame.K_a]:
+        if Inputs.LEFT in inputs:
             self.angle -= 5
-        if keys[pygame.K_d]:
+        if Inputs.RIGHT in inputs:
             self.angle += 5
 
         self.vel = pygame.math.clamp(self.vel + acc * dt, -200, 200)
