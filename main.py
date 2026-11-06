@@ -2,6 +2,7 @@ import pygame
 
 from constants import Inputs
 from entities.car import Car
+from entities.track import Track
 
 pygame.init()
 screen = pygame.display.set_mode((1280, 720))
@@ -9,7 +10,8 @@ clock = pygame.time.Clock()
 running = True
 dt = 0
 
-cars = [Car(1280.0 / 2, 720.0 / 2)]
+track = Track("data/tracks/3.json", (1280, 720))
+cars = [Car(track.start)]
 
 while running:
     for event in pygame.event.get():
@@ -39,10 +41,18 @@ while running:
 
     ### DRAW
 
-    screen.fill("white")
+    screen.fill("#55A74E")
+
+    track.draw(screen)
 
     for car in cars:
         car.draw(screen)
+
+    on_track = track.on_track(car.pos)
+    if on_track:
+        pygame.draw.circle(screen, "green", (100, 100), 50)
+    else:
+        pygame.draw.circle(screen, "red", (100, 100), 50)
 
     pygame.display.flip()
 

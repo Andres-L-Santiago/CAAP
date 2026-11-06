@@ -5,8 +5,8 @@ from entities.rect import Rect
 
 
 class Car:
-    def __init__(self, x, y):
-        self.pos = pygame.Vector2(x, y)
+    def __init__(self, pos):
+        self.pos = pos
         self.vel = 0.0
 
         self.angle = 0.0
@@ -14,7 +14,7 @@ class Car:
         self.rect = Rect(20, 35, "red")
 
     def update(self, dt, inputs):
-        acc = 0
+        acc = -self.vel
 
         if Inputs.FORWARD in inputs:
             acc = 400
