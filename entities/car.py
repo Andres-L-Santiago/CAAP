@@ -13,18 +13,27 @@ class Car:
 
         self.rect = Rect(20, 35, "red")
 
-    def update(self, dt, inputs):
+    def update(self, dt, action):
+        """
+        Updates car's velocity, position, and angle
+
+        Param:
+            dt: timestep length
+            action: 4-bit binary flag enum for each input direction
+        """
+
         acc = -self.vel
 
-        if Inputs.FORWARD in inputs:
+        if Inputs.FORWARD in action:
             acc = 400
-        if Inputs.BACKWARD in inputs:
+        if Inputs.BACKWARD in action:
             acc = -200
-        if Inputs.LEFT in inputs:
+        if Inputs.LEFT in action:
             self.angle -= 5
-        if Inputs.RIGHT in inputs:
+        if Inputs.RIGHT in action:
             self.angle += 5
 
+        # Velocity is limited between -200 and 200
         self.vel = pygame.math.clamp(self.vel + acc * dt, -200, 200)
 
         self.pos += self.vel * pygame.Vector2(0.0, -1.0).rotate(self.angle) * dt

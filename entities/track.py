@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 import pygame
 
 
@@ -9,22 +10,30 @@ class Track:
             track = json.load(f)
 
             self.width = track["width"]
-            self.track_line = [
+            self.trackline = [
                 pygame.Vector2(point) + pygame.Vector2(screen_size) / 2
-                for point in track["track_line"]
+                for point in track["trackline"]
             ]
-            self.start = self.track_line[0].copy()
+            self.start = self.trackline[0].copy()
 
     def draw(self, surface):
+        """
+        Creates lists of inner and outer edge points of the closed track.
+        Draws trapezoids between each point
+
+        Param:
+            surface: Pygame rendering object
+        """
+
         left_edge = []
         right_edge = []
 
-        n = len(self.track_line)
+        n = len(self.trackline)
 
         for i in range(n):
-            point = self.track_line[i]
-            next_point = self.track_line[(i + 1) % n]
-            prev_point = self.track_line[(i - 1) % n]
+            point = self.trackline[i]
+            next_point = self.trackline[(i + 1) % n]
+            prev_point = self.trackline[(i - 1) % n]
 
             tangent = (next_point - prev_point).normalize()
 
@@ -43,9 +52,48 @@ class Track:
 
             pygame.draw.polygon(surface, "grey", trapezoid)
 
-    def on_track(self, pos):
-        for point in self.track_line:
-            if (point - pos).length() < self.width / 2:
-                return True
+    def nearest_point(self, pos):
+        """
+        Finds nearest point to pos
 
-        return False
+        Param:
+            pos: 2D vector
+        Return:
+            point: Nearest point
+        """
+
+        distances = [point.distance_to(pos) for point in self.trackline]
+
+        return self.trackline[np.argmin(distances)]
+
+    def tangent(self, point):
+        """
+        Calculates tangent vector for the trackline at the given point along the trackline
+
+        Param:
+            point: Point on trackline
+        Return: Normalized tangent vector
+        """
+
+        point_idx = self.trackline.index(point)
+
+        tangent = (
+            self.trackline[(point_idx + 1) % len(self.trackline)]
+            - self.trackline[point_idx]
+        ).normalize()
+
+        return tangent
+
+    def progress(self, point):
+        """
+        Calculates percent progress along trackline
+
+        Param:
+            point: Point on trackline
+        Return:
+            progress: Percent progress
+        """
+
+        point_idx = self.trackline.index(point)
+
+        return point_idx / len(self.trackline)

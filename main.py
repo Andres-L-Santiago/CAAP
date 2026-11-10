@@ -1,10 +1,8 @@
 import argparse
 
-import pygame
-
-from constants import Inputs
-from entities.car import Car
 from entities.track import Track
+from environment import CarTrackEnv
+from game import Game
 
 
 def main():
@@ -53,75 +51,17 @@ def main():
 
     track = Track(f"data/tracks/{args.track}.json", (1280, 720))
 
+    env = CarTrackEnv(track)
+
     if args.mode == "game":
-        run_game(track)
+        game = Game(env)
+        game.run()
     else:
-        run_RL(track, args.episodes, args.steps, args.alpha, args.gamma, args.epsilon)
+        # Bring us home Connor
+        agent = QLearning(args.alpha, args.gamma, args.epsilon)
+        train(env, args.episodes, args.steps, agent)
 
-
-def run_game(track):
-    pygame.init()
-    screen = pygame.display.set_mode((1280, 720))
-    clock = pygame.time.Clock()
-    running = True
-
-    car = Car(track.start)
-
-    while running:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
-
-        ### UPDATE
-
-        inputs = Inputs.NONE
-
-        # Using keyboard inputs
-        keys = pygame.key.get_pressed()
-
-        if keys[pygame.K_w]:
-            inputs |= Inputs.FORWARD
-        if keys[pygame.K_s]:
-            inputs |= Inputs.BACKWARD
-        if keys[pygame.K_a]:
-            inputs |= Inputs.LEFT
-        if keys[pygame.K_d]:
-            inputs |= Inputs.RIGHT
-
-        dt = clock.tick(60) / 1000
-
-        car.update(dt, inputs)
-
-        ### DRAW
-
-        screen.fill("#55A74E")
-
-        track.draw(screen)
-
-        car.draw(screen)
-
-        on_track = track.on_track(car.pos)
-        if on_track:
-            pygame.draw.circle(screen, "green", (100, 100), 50)
-        else:
-            pygame.draw.circle(screen, "red", (100, 100), 50)
-
-        pygame.display.flip()
-
-    pygame.quit()
-
-
-def run_RL(track, episodes, steps, alpha, gamma, epsilon):
-    car = Car(track.start)
-
-    dt = 1 / 60
-
-    for i in range(steps):
-        car.update(dt, Inputs.FORWARD)
-
-        on_track = track.on_track(car.pos)
-
-        print(f"Pos: {car.pos}, On track: {on_track}")
+        # run_agent(agent) This would render the trained agent in the game. I can figure out how to do this
 
 
 if __name__ == "__main__":

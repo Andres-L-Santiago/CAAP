@@ -1,10 +1,10 @@
-import json
-import pygame
 import argparse
+import json
+
+import pygame
 
 
 def point_generator(i, n, size, shape="circle"):
-    # CIRCLE
     if shape == "circle":
         angle = i * (360.0 / n)
 
@@ -54,10 +54,10 @@ def main():
 
     args = parser.parse_args()
 
-    track = {"width": args.width, "track_line": []}
+    track = {"width": args.width, "trackline": []}
 
     for i in range(args.points):
-        track["track_line"].append(
+        track["trackline"].append(
             point_generator(i, args.points, args.size, args.shape)
         )
 
