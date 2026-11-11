@@ -38,7 +38,7 @@ def main():
         "-g",
         "--gamma",
         type=float,
-        default=1.00,
+        default=0.95,
         help="The discount factor (gamma)",
     )
     parser.add_argument(
@@ -63,7 +63,10 @@ def main():
         agent = QLearning(args.alpha, args.gamma, args.epsilon)
         train(env, args.episodes, args.steps, agent)
 
-        # run_agent(agent) This would render the trained agent in the game. I can figure out how to do this
+        agent.epsilon = 0.0
+
+        game = Game(env, agent)
+        game.run()
 
 
 if __name__ == "__main__":

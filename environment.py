@@ -12,7 +12,7 @@ class CarTrackEnv:
         self.actions = (Inputs(i) for i in range(16))
 
     def reset(self):
-        self.car = Car(self.track.start)
+        self.car = Car(self.track.start, self.track.tangent(self.track.start))
         return self.get_state()
 
     def step(self, action):
@@ -57,9 +57,9 @@ class CarTrackEnv:
         angle_diff = tangent.angle_to(car_heading)
 
         state = (
-            round(self.car.vel),
-            round(self.car.pos.distance_to(nearest_point)),
-            round(angle_diff),
+            10 * round(self.car.vel / 10),
+            10 * round(self.car.pos.distance_to(nearest_point) / 10),
+            10 * round(angle_diff / 10),
         )
 
         return state

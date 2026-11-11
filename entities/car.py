@@ -5,11 +5,11 @@ from entities.rect import Rect
 
 
 class Car:
-    def __init__(self, pos):
+    def __init__(self, pos, start_tangent):
         self.pos = pos.copy()
         self.vel = 0.0
 
-        self.angle = 0.0
+        self.angle = start_tangent.angle_to(pygame.Vector2(0.0, -1.0))
 
         self.rect = Rect(20, 35, "red")
 
