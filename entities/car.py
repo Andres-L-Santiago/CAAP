@@ -6,7 +6,7 @@ from entities.rect import Rect
 
 class Car:
     def __init__(self, pos):
-        self.pos = pos
+        self.pos = pos.copy()
         self.vel = 0.0
 
         self.angle = 0.0

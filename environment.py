@@ -31,7 +31,7 @@ class CarTrackEnv:
         next_state = self.get_state()
 
         # Checks if within half track width radius circle from nearest point
-        terminated = next_state[1] < self.track.width / 2
+        terminated = next_state[1] > self.track.width / 2
 
         reward = self.calc_reward(next_state, terminated)
 
@@ -78,4 +78,4 @@ class CarTrackEnv:
 
         nearest_point = self.track.nearest_point(self.car.pos)
 
-        return 100 * self.track.progress(nearest_point) if terminated else -100
+        return -100 if terminated else 100 * self.track.progress(nearest_point)
