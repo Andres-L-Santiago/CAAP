@@ -3,6 +3,8 @@ import argparse
 from entities.track import Track
 from environment import CarTrackEnv
 from game import Game
+from q_learning import QLearning
+from training import train
 
 
 def main():
