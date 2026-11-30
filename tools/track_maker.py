@@ -48,7 +48,7 @@ def main():
     )
     parser.add_argument("-w", "--width", type=int, default=100, help="Track width")
     parser.add_argument(
-        "-p", "--points", type=int, default=50, help="Number of track points"
+        "-p", "--points", type=int, default=200, help="Number of track points"
     )
     parser.add_argument("-r", "--size", type=int, default=300, help="Track width")
 
