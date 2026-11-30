@@ -10,9 +10,16 @@ class CarTrackEnv:
         self.car = None
         self.dt = 1 / 60
         self.actions = (Inputs(i) for i in range(16))
+        self._previous_progress = 0.0
+        self._lap_progress = 0.0
+        self._laps_completed = 0
 
     def reset(self):
         self.car = Car(self.track.start, self.track.tangent(self.track.start))
+        nearest_point = self.track.nearest_point(self.car.pos)
+        self._previous_progress = self.track.progress(nearest_point)
+        self._lap_progress = 0.0
+        self._laps_completed = 0
         return self.get_state()
 
     def step(self, action):
@@ -31,9 +38,30 @@ class CarTrackEnv:
         next_state = self.get_state()
 
         # Checks if within half track width radius circle from nearest point
-        terminated = next_state[1] > self.track.width / 2
+        terminated = abs(next_state[1]) > self.track.width / 2
 
-        reward = self.calc_reward(next_state, terminated)
+        nearest_point = self.track.nearest_point(self.car.pos)
+        progress = self.track.progress(nearest_point)
+        progress_delta = progress - self._previous_progress
+
+        # Progress around a closed track must wrap at the start of the track.
+        if progress_delta < -0.5:
+            progress_delta += 1.0
+
+        self._lap_progress += max(progress_delta, 0)
+
+        lap_completed = self._lap_progress >= 1.0
+        if lap_completed:
+            self._laps_completed += 1
+
+        terminated = terminated or lap_completed
+        reward = self.calc_reward(
+            next_state,
+            terminated,
+            progress_delta,
+            lap_completed,
+        )
+        self._previous_progress = progress
 
         return next_state, reward, terminated
 
@@ -43,8 +71,9 @@ class CarTrackEnv:
         Return:
             tuple:
                 vel: Scalar car velocity
-                trackline_distance: Distance between car and nearest trackline point
+                trackline_distance: Signed distance between car and nearest trackline point
                 angle_diff: Difference in angle between car's heading and the trackline tangent at the nearest point
+                track_progress: Percent progress around track at nearest point
         """
 
         # Nearest trackline point to car
@@ -55,27 +84,50 @@ class CarTrackEnv:
 
         # Angle between car's heading and trackline tangent at nearest point
         angle_diff = tangent.angle_to(car_heading)
+        angle_diff = (angle_diff + 180) % 360 - 180
+
+        lateral_offset = self.car.pos - nearest_point
+        normal = tangent.rotate(-90)
+        signed_distance = lateral_offset.dot(normal)
 
         state = (
-            10 * round(self.car.vel / 10),
-            10 * round(self.car.pos.distance_to(nearest_point) / 10),
-            10 * round(angle_diff / 10),
+            20 * round(self.car.vel / 20),
+            20 * round(signed_distance / 20),
+            30 * round(angle_diff / 30),
+            round(self.track.progress(nearest_point) * 10),
         )
 
         return state
 
-    def calc_reward(self, state, terminated):
+    def calc_reward(
+        self,
+        state,
+        terminated,
+        progress_delta=0.0,
+        lap_completed=False,
+    ):
         """
-        Calculates reward by measuring percent progress around track and whether car is still on track
+        Calculates reward by measuring alignment and progress along track centerline
         Param:
             state:
             terminated:
+            progress_delta: Change in car position in positive track direction
         Return:
             reward: Immediate reward for next state
         """
 
-        vel, trackline_distance, angle_diff = state
+        vel, trackline_distance, angle_diff, progress = state
 
-        nearest_point = self.track.nearest_point(self.car.pos)
+        if lap_completed:
+            return 100
+        if terminated:
+            return -100
 
-        return -100 if terminated else 100 * self.track.progress(nearest_point)
+        distance_ratio = abs(trackline_distance) / (self.track.width / 2)
+        alignment_ratio = abs(angle_diff) / 180
+        return (
+            50 * progress_delta
+            - 0.05
+            - distance_ratio * distance_ratio
+            - 0.5 * alignment_ratio * alignment_ratio
+        )
