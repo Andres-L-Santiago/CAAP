@@ -28,22 +28,18 @@ class Game:
 
             next_state, reward, terminated = self.env.step(action)
 
-            print(next_state, reward, terminated)
-
             screen.fill("#55A74E")
 
             self.env.track.draw(screen)
 
             self.env.car.draw(screen)
 
-            if terminated:
-                pygame.draw.circle(screen, "green", (100, 100), 50)
-            else:
-                pygame.draw.circle(screen, "red", (100, 100), 50)
-
             pygame.display.flip()
 
             state = next_state
+
+            if terminated:
+                state = self.env.reset()
 
         pygame.quit()
 
