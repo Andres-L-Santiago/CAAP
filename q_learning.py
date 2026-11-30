@@ -10,9 +10,6 @@ class QLearning:
 
         self.actions = (
             Inputs.FORWARD,
-            Inputs.BACKWARD,
-            Inputs.LEFT,
-            Inputs.RIGHT,
             Inputs.LEFT | Inputs.FORWARD,
             Inputs.RIGHT | Inputs.FORWARD
         )
