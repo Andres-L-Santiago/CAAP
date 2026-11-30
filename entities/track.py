@@ -79,7 +79,7 @@ class Track:
 
         tangent = (
             self.trackline[(point_idx + 1) % len(self.trackline)]
-            - self.trackline[point_idx]
+            - self.trackline[(point_idx - 1) % len(self.trackline)]
         ).normalize()
 
         return tangent
