@@ -5,6 +5,7 @@ from environment import CarTrackEnv
 from game import Game
 from solvers.q_learning import QLearning
 from training import train
+from solvers.q_approximation import Q_Approximation
 
 
 def main():
@@ -48,19 +49,35 @@ def main():
         default=0.1,
         help="Initial epsilon for epsilon greedy policies (might decay over time)",
     )
+    parser.add_argument(
+        "--algorithm",
+        choices=["tabular", "approximation"],
+        default="tabular",
+        help="RL algorithm to use"
+    )
 
     args = parser.parse_args()
 
     track = Track(f"data/tracks/{args.track}.json", (1280, 720))
 
-    env = CarTrackEnv(track)
+    env = CarTrackEnv(
+        track,
+        continuous=(args.algorithm == "approximation")
+    )
 
     if args.mode == "game":
         game = Game(env)
         game.run()
     else:
         # Bring us home Connor
-        agent = QLearning(args.alpha, args.gamma, args.epsilon)
+        if args.algorithm == "approximation":
+            agent = Q_Approximation(
+                args.alpha, args.gamma, args.epsilon, env
+            )
+        else:
+            agent = QLearning(
+                args.alpha, args.gamma, args.epsilon
+            )
         train(env, args.episodes, args.steps, agent)
 
         agent.epsilon = 0.0
