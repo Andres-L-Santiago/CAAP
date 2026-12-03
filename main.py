@@ -39,7 +39,7 @@ def main():
         "-e",
         "--episodes",
         type=int,
-        default=500,
+        default=5000,
         help="Number of episodes for training",
     )
     parser.add_argument(
@@ -89,7 +89,7 @@ def main():
         if args.load:
             agent.load(args.load)
         else:
-            train(env, args.episodes, args.steps, agent)
+            train(env, args.episodes, args.steps, agent, epsilon_decay=0.999)
 
         if args.save:
             agent.save(args.save)

@@ -5,20 +5,16 @@ from entities.car import Car
 
 
 class CarTrackEnv:
-    def __init__(self, track, continuous=False):
+    def __init__(self, track, continuous):
         self.continuous = continuous
         self.track = track
         self.car = None
-        self.dt = 1 / 60
         self.actions = (Inputs(i) for i in range(16))
-        self._previous_progress = 0.0
         self._lap_progress = 0.0
         self._laps_completed = 0
 
     def reset(self):
         self.car = Car(self.track.start, self.track.tangent(self.track.start))
-        nearest_point = self.track.nearest_point(self.car.pos)
-        self._previous_progress = self.track.progress(nearest_point)
         self._lap_progress = 0.0
         self._laps_completed = 0
         return self.get_state()
@@ -31,49 +27,44 @@ class CarTrackEnv:
         Return:
             next_state: The next state
             reward: Immediate reward
-            done: Is next_state terminal
+            done: Whether the car left the track
         """
 
-        self.car.update(self.dt, action)
+        previous_pos = self.car.pos.copy()
+        self.car.update(1 / 60, action)
 
         next_state = self.get_state()
-        reward_state = self.get_state(continuous=False)
+        reward_state = next_state
 
         # Checks if within half track width radius circle from nearest point
         terminated = abs(reward_state[1]) > self.track.width / 2
 
         nearest_point = self.track.nearest_point(self.car.pos)
-        progress = self.track.progress(nearest_point)
-        progress_delta = progress - self._previous_progress
+        forward_distance = (self.car.pos - previous_pos).dot(
+            self.track.tangent(nearest_point)
+        )
+        progress_delta = forward_distance / self.track.length
 
-        # Progress around a closed track must wrap at the start of the track.
-        if progress_delta < -0.5:
-            progress_delta += 1.0
+        lap_completed = False
+        if not terminated:
+            self._lap_progress += max(progress_delta, 0)
+            while self._lap_progress >= 1.0:
+                self._lap_progress -= 1.0
+                self._laps_completed += 1
+                lap_completed = True
 
-        self._lap_progress += max(progress_delta, 0)
-
-        lap_completed = self._lap_progress >= 1.0
-        if lap_completed:
-            self._laps_completed += 1
-
-        terminated = terminated or lap_completed
         reward = self.calc_reward(
             reward_state,
             terminated,
             progress_delta,
             lap_completed,
         )
-        self._previous_progress = progress
 
         return next_state, reward, terminated
 
-    def get_state(self, continuous=None):
-
-        if continuous == None:
-            continuous = self.continuous
-
+    def get_state(self):
         """
-        Get current discretized for car
+        Get current state for car
         Return:
             tuple:
                 vel: Scalar car velocity
@@ -96,20 +87,21 @@ class CarTrackEnv:
         normal = tangent.rotate(-90)
         signed_distance = lateral_offset.dot(normal)
 
-        if continuous:
-            return (
+        if self.continuous:
+            state = (
                 self.car.vel,
                 signed_distance,
                 angle_diff,
-                self.track.progress(nearest_point)
+                self.track.progress(nearest_point),
             )
-
-        state = (
-            20 * round(self.car.vel / 20),
-            20 * round(signed_distance / 20),
-            30 * round(angle_diff / 30),
-            round(self.track.progress(nearest_point) * 10),
-        )
+        # Create discretized state for use with Q Table
+        else:
+            state = (
+                20 * round(self.car.vel / 20),
+                20 * round(signed_distance / 20),
+                10 * round(angle_diff / 10),
+                round(self.track.progress(nearest_point) * 100),
+            )
 
         return state
 
@@ -121,21 +113,21 @@ class CarTrackEnv:
         lap_completed=False,
     ):
         """
-        Calculates reward by measuring alignment and progress along track centerline
+        Reward alignment and progress along the track centerline.
         Param:
             state:
             terminated:
-            progress_delta: Change in car position in positive track direction
+            progress_delta: Forward displacement normalized by track length
         Return:
             reward: Immediate reward for next state
         """
 
-        vel, trackline_distance, angle_diff, progress = state
+        _, trackline_distance, angle_diff, _ = state
 
-        if lap_completed:
-            return 100
         if terminated:
             return -100
+        if lap_completed:
+            return 100
 
         distance_ratio = abs(trackline_distance) / (self.track.width / 2)
         alignment_ratio = abs(angle_diff) / 180
