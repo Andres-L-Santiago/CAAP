@@ -4,6 +4,8 @@ def train(env, episodes, steps, agent, epsilon_decay=0.995, min_epsilon=0.01):
     for episode in range(episodes):
         state = env.reset()
 
+        print(f"Episode {episode + 1}/{episodes}", flush=True)
+
         for _ in range(steps):
             action = agent.choose_action(state)
 

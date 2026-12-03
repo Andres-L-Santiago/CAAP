@@ -5,7 +5,8 @@ from entities.car import Car
 
 
 class CarTrackEnv:
-    def __init__(self, track):
+    def __init__(self, track, continuous=False):
+        self.continuous = continuous
         self.track = track
         self.car = None
         self.dt = 1 / 60
@@ -36,9 +37,10 @@ class CarTrackEnv:
         self.car.update(self.dt, action)
 
         next_state = self.get_state()
+        reward_state = self.get_state(continuous=False)
 
         # Checks if within half track width radius circle from nearest point
-        terminated = abs(next_state[1]) > self.track.width / 2
+        terminated = abs(reward_state[1]) > self.track.width / 2
 
         nearest_point = self.track.nearest_point(self.car.pos)
         progress = self.track.progress(nearest_point)
@@ -56,7 +58,7 @@ class CarTrackEnv:
 
         terminated = terminated or lap_completed
         reward = self.calc_reward(
-            next_state,
+            reward_state,
             terminated,
             progress_delta,
             lap_completed,
@@ -65,7 +67,11 @@ class CarTrackEnv:
 
         return next_state, reward, terminated
 
-    def get_state(self):
+    def get_state(self, continuous=None):
+
+        if continuous == None:
+            continuous = self.continuous
+
         """
         Get current discretized for car
         Return:
@@ -89,6 +95,14 @@ class CarTrackEnv:
         lateral_offset = self.car.pos - nearest_point
         normal = tangent.rotate(-90)
         signed_distance = lateral_offset.dot(normal)
+
+        if continuous:
+            return (
+                self.car.vel,
+                signed_distance,
+                angle_diff,
+                self.track.progress(nearest_point)
+            )
 
         state = (
             20 * round(self.car.vel / 20),
