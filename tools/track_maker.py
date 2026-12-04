@@ -37,7 +37,7 @@ def point_generator(i, n, size, shape="circle"):
 
 def main():
     parser = argparse.ArgumentParser(description="Create new track json")
-    parser.add_argument("-t", "--track", type=int, default=1, help="Track number")
+    parser.add_argument("-t", "--track", type=str, default=1, help="Track name")
     parser.add_argument(
         "-s",
         "--shape",

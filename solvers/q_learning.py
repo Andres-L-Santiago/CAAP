@@ -1,8 +1,10 @@
-from constants import Inputs
+import pickle
 import random
 
-class QLearning:
+from constants import Inputs
 
+
+class QLearning:
     def __init__(self, alpha, gamma, epsilon):
         self.alpha = alpha
         self.gamma = gamma
@@ -11,10 +13,30 @@ class QLearning:
         self.actions = (
             Inputs.FORWARD,
             Inputs.LEFT | Inputs.FORWARD,
-            Inputs.RIGHT | Inputs.FORWARD
+            Inputs.RIGHT | Inputs.FORWARD,
         )
 
         self.q_table = {}
+
+    def save(self, path):
+        with open(path, "wb") as model_file:
+            pickle.dump(
+                {"model": "tabular", "q_table": self.q_table},
+                model_file,
+            )
+
+    def load(self, path):
+        with open(path, "rb") as model_file:
+            saved_model = pickle.load(model_file)
+
+        if (
+            not isinstance(saved_model, dict)
+            or saved_model.get("model") != "tabular"
+            or not isinstance(saved_model.get("q_table"), dict)
+        ):
+            raise ValueError(f"{path} does not contain a tabular Q model")
+
+        self.q_table = saved_model["q_table"]
 
     def add(self, state, action):
 
@@ -23,19 +45,20 @@ class QLearning:
 
     def update(self, state, action, reward, next_state, terminated):
 
-        if(terminated == True):
+        if terminated:
             max_val = 0
 
         else:
-            max_val = float('-inf')
+            next_values = [
+                self.q_table[(next_state, next_action)]
+                for next_action in self.actions
+                if (next_state, next_action) in self.q_table
+            ]
+            max_val = max(next_values, default=0.0)
 
-            for next_action in self.actions:
-                q_value = self.q_table.get((next_state, next_action), 0.0)
-
-                if q_value > max_val:
-                    max_val = q_value
-
-        self.q_table[(state, action)] = self.q_table[(state, action)] + self.alpha * (reward + self.gamma*max_val - self.q_table[(state, action)])
+        self.q_table[(state, action)] = self.q_table[(state, action)] + self.alpha * (
+            reward + self.gamma * max_val - self.q_table[(state, action)]
+        )
 
     def choose_action(self, state):
 
@@ -43,23 +66,17 @@ class QLearning:
 
         if p < self.epsilon:
             return random.choice(self.actions)
-        
-        else:
 
-            max_val = float('-inf')
-                    
-            for action in self.actions:
-                q_value = self.q_table.get((state, action), 0.0)
-                    
-                if q_value > max_val:
-                    max_val = q_value
+        known_actions = [
+            action for action in self.actions if (state, action) in self.q_table
+        ]
+        if not known_actions:
+            return random.choice(self.actions)
 
-            best_actions = []
-
-            for action in self.actions:
-                q_value = self.q_table.get((state, action), 0.0)
-
-                if q_value == max_val:
-                    best_actions.append(action)
-
-            return random.choice(best_actions)
+        max_val = max(self.q_table[(state, action)] for action in known_actions)
+        best_actions = [
+            action
+            for action in known_actions
+            if self.q_table[(state, action)] == max_val
+        ]
+        return random.choice(best_actions)

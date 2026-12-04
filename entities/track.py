@@ -15,6 +15,10 @@ class Track:
                 for point in track["trackline"]
             ]
             self.start = self.trackline[0].copy()
+            self.length = sum(
+                point.distance_to(self.trackline[(i + 1) % len(self.trackline)])
+                for i, point in enumerate(self.trackline)
+            )
 
     def draw(self, surface):
         """
