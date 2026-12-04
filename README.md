@@ -1,6 +1,6 @@
 # CAAP
 
-By Connor Hill (UIN: ???00????) and Andres Santiago (UIN: 131007537)
+By Connor Hill (UIN: 327002182) and Andres Santiago (UIN: 131007537)
 
 CAAP is a Python car-driving simulation and reinforcement-learning project. Drive
 the car yourself in the Pygame window, or train an agent to follow a track using
