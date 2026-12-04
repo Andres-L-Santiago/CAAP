@@ -1,5 +1,7 @@
 # CAAP
 
+By Connor Hill (UIN: ???00????) and Andres Santiago (UIN: 131007537)
+
 CAAP is a Python car-driving simulation and reinforcement-learning project. Drive
 the car yourself in the Pygame window, or train an agent to follow a track using
 tabular Q-learning or Q-value function approximation.
@@ -86,8 +88,8 @@ Generate a circular or rectangular track JSON file with:
 uv run tools/track_maker.py --track small-circle --shape circle -r 100
 ```
 
-Choose a track number that does not already exist, since the track maker writes
-directly to `data/tracks/NUMBER.json`. It also supports `--width`, `--points`,
+Choose a track name that does not already exist, since the track maker writes
+directly to `data/tracks/NAME.json`. It also supports `--width`, `--points`,
 and `--size`; run `uv run tools/track_maker.py --help` to see their defaults
 and details.
 
