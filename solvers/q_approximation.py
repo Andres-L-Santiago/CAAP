@@ -4,7 +4,6 @@ import random
 import numpy as np
 from sklearn.kernel_approximation import RBFSampler
 from sklearn.linear_model import SGDRegressor
-from sklearn.pipeline import FeatureUnion
 from sklearn.preprocessing import StandardScaler
 
 from constants import Inputs
@@ -22,7 +21,7 @@ class Q_Approximation:
             Inputs.RIGHT | Inputs.FORWARD,
         )
 
-        observation_examples = np.random.uniform(
+        observation_examples = np.random.default_rng(0).uniform(
             low=[0, -env.track.width / 2, -180, 0],
             high=[200, env.track.width / 2, 180, 1],
             size=(200, 4),
@@ -31,13 +30,7 @@ class Q_Approximation:
         self.scaler = StandardScaler()
         self.scaler.fit(observation_examples)
 
-        self.featurizer = FeatureUnion(
-            [
-                ("rbf1", RBFSampler(gamma=5.0, n_components=100)),
-                ("rbf2", RBFSampler(gamma=2.0, n_components=100)),
-                ("rbf3", RBFSampler(gamma=1.0, n_components=100)),
-            ]
-        )
+        self.featurizer = RBFSampler(gamma=1.0, n_components=256, random_state=0)
 
         self.featurizer.fit(self.scaler.transform(observation_examples))
 

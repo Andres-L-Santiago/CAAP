@@ -27,7 +27,7 @@ class CarTrackEnv:
         Return:
             next_state: The next state
             reward: Immediate reward
-            done: Whether the car left the track
+            done: Whether the car left the track or completed a lap
         """
 
         previous_pos = self.car.pos.copy()
@@ -48,7 +48,7 @@ class CarTrackEnv:
         lap_completed = False
         if not terminated:
             self._lap_progress += max(progress_delta, 0)
-            while self._lap_progress >= 1.0:
+            if self._lap_progress >= 1.0:
                 self._lap_progress -= 1.0
                 self._laps_completed += 1
                 lap_completed = True
@@ -60,7 +60,7 @@ class CarTrackEnv:
             lap_completed,
         )
 
-        return next_state, reward, terminated
+        return next_state, reward, terminated or lap_completed
 
     def get_state(self):
         """
@@ -99,7 +99,7 @@ class CarTrackEnv:
             state = (
                 20 * round(self.car.vel / 20),
                 20 * round(signed_distance / 20),
-                10 * round(angle_diff / 10),
+                30 * round(angle_diff / 30),
                 round(self.track.progress(nearest_point) * 100),
             )
 
@@ -115,8 +115,8 @@ class CarTrackEnv:
         """
         Reward alignment and progress along the track centerline.
         Param:
-            state:
-            terminated:
+            state: Tuple containing current state of car
+            terminated: Whether current episode is terminated
             progress_delta: Forward displacement normalized by track length
         Return:
             reward: Immediate reward for next state
@@ -124,16 +124,16 @@ class CarTrackEnv:
 
         _, trackline_distance, angle_diff, _ = state
 
-        if terminated:
-            return -100
         if lap_completed:
             return 100
+        if terminated:
+            return -100
 
         distance_ratio = abs(trackline_distance) / (self.track.width / 2)
         alignment_ratio = abs(angle_diff) / 180
         return (
             50 * progress_delta
             - 0.05
-            - distance_ratio * distance_ratio
+            - 5 * distance_ratio * distance_ratio
             - 0.5 * alignment_ratio * alignment_ratio
         )
