@@ -34,7 +34,9 @@ def main():
         metavar="FILE",
         help="Save the trained model to FILE",
     )
-    parser.add_argument("-t", "--track", type=int, default=1, help="Track number")
+    parser.add_argument(
+        "-t", "--track", type=str, default="rectangle", help="Track name"
+    )
     parser.add_argument(
         "-e",
         "--episodes",
@@ -89,7 +91,7 @@ def main():
         if args.load:
             agent.load(args.load)
         else:
-            train(env, args.episodes, args.steps, agent, epsilon_decay=0.999)
+            train(env, args.episodes, args.steps, agent)
 
         if args.save:
             agent.save(args.save)
